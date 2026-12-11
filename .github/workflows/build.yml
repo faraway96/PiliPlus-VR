@@ -18,9 +18,11 @@ jobs:
       - name: Flatten flutter/ to repo root
         run: |
           shopt -s dotglob
+          rm -rf flutter/.github
           mv flutter/* .
           rmdir flutter
-          ls -la | head -20
+          echo "=== root after flatten ==="
+          ls -a | head -25
 
       - name: Setup Java
         uses: actions/setup-java@v4
