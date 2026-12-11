@@ -1,0 +1,70 @@
+name: Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "tag"
+        required: false
+        default: ""
+        type: string
+
+jobs:
+  android:
+    name: Release Android
+    runs-on: ubuntu-latest
+    permissions: write-all
+    defaults:
+      run:
+        working-directory: flutter
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version-file: flutter/pubspec.yaml
+          cache: true
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Show available ABIs
+        run: flutter build apk --help | grep -A3 target-platform || true
+
+      - name: Build APKs (arm + arm64)
+        run: |
+          flutter build apk --release --no-pub \
+            --target-platform android-arm,android-arm64 \
+            --split-per-abi || \
+          flutter build apk --release --no-pub \
+            --target-platform android-arm,android-arm64
+
+      - name: List outputs
+        run: |
+          echo "=== APK outputs ==="
+          ls -la build/app/outputs/flutter-apk/ || true
+          echo ""
+          echo "=== ABI inside each APK ==="
+          for f in build/app/outputs/flutter-apk/*.apk; do
+            echo "--- $f"
+            unzip -l "$f" | grep -E "lib/.*/libflutter.so|lib/.*/libapp.so" || echo "  (no flutter libs!)"
+          done
+
+      - name: Upload all APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: flutter/build/app/outputs/flutter-apk/*.apk
+          archive: false
