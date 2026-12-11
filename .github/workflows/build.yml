@@ -37,6 +37,10 @@ jobs:
           flutter-version-file: flutter/pubspec.yaml
           cache: true
 
+      - name: Apply Flutter framework patches
+        shell: pwsh
+        run: lib/scripts/patch.ps1 android
+
       - name: Flutter pub get
         run: flutter pub get
 
