@@ -40,7 +40,7 @@ android {
         // dies immediately with "Couldn't find libflutter.so", and costs ~31 MB of dead
         // weight. Keep the declared native-code list in sync with what is really inside.
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            // abiFilters removed: split-per-abi drives ABI selection instead
         }
     }
 
