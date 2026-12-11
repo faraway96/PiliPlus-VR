@@ -2,12 +2,6 @@ name: Build
 
 on:
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "tag"
-        required: false
-        default: ""
-        type: string
 
 jobs:
   android:
@@ -21,6 +15,13 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Flatten flutter/ to repo root
+        run: |
+          shopt -s dotglob
+          mv flutter/* .
+          rmdir flutter
+          ls -la | head -20
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -31,46 +32,29 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version-file: flutter/pubspec.yaml
+          flutter-version-file: pubspec.yaml
           cache: true
 
       - name: Apply Flutter framework patches
         shell: pwsh
-        working-directory: flutter
         run: lib/scripts/patch.ps1 android
 
       - name: Flutter pub get
-        working-directory: flutter
         run: flutter pub get
 
-      - name: Show available ABIs
-        working-directory: flutter
-        run: flutter build apk --help | grep -A3 target-platform || true
-
-      - name: Build APKs (arm + arm64)
-        working-directory: flutter
+      - name: Build APK (arm only)
         run: |
-          flutter build apk --release --no-pub \
-            --target-platform android-arm,android-arm64 \
-            --split-per-abi || \
-          flutter build apk --release --no-pub \
-            --target-platform android-arm,android-arm64
+          flutter build apk --release --no-pub --target-platform android-arm
 
-      - name: List outputs
-        working-directory: flutter
+      - name: Inspect ABI inside APK
         run: |
-          echo "=== APK outputs ==="
-          ls -la build/app/outputs/flutter-apk/ || true
-          echo ""
-          echo "=== ABI inside each APK ==="
           for f in build/app/outputs/flutter-apk/*.apk; do
-            echo "--- $f"
-            unzip -l "$f" | grep -E "lib/.*/libflutter.so|lib/.*/libapp.so" || echo "  (no flutter libs!)"
+            echo "=== $f ($(du -h "$f" | cut -f1)) ==="
+            unzip -l "$f" | grep -E "lib/.*/(libflutter|libapp)\.so" || echo "  !! NO flutter libs"
           done
 
-      - name: Upload all APKs
+      - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: apks
-          path: flutter/build/app/outputs/flutter-apk/*.apk
-          archive: false
+          name: apk-arm
+          path: build/app/outputs/flutter-apk/*.apk
