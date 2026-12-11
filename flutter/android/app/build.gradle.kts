@@ -40,14 +40,14 @@ android {
         // dies immediately with "Couldn't find libflutter.so", and costs ~31 MB of dead
         // weight. Keep the declared native-code list in sync with what is really inside.
         ndk {
-            abiFilters += listOf("arm64-v8a")
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
     // Belt and braces: the merge/strip tasks can stay cached against an older ABI filter
     // set, so drop the foreign architectures again at packaging time.
     packagingOptions.jniLibs.excludes += listOf(
-        "lib/armeabi-v7a/**",
+        // "lib/armeabi-v7a/**",   // TEST: allow 32-bit
         "lib/armeabi/**",
         "lib/x86/**",
         "lib/x86_64/**",
