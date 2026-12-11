@@ -14,9 +14,6 @@ jobs:
     name: Release Android
     runs-on: ubuntu-latest
     permissions: write-all
-    defaults:
-      run:
-        working-directory: flutter
 
     steps:
       - name: Checkout
@@ -39,15 +36,19 @@ jobs:
 
       - name: Apply Flutter framework patches
         shell: pwsh
+        working-directory: flutter
         run: lib/scripts/patch.ps1 android
 
       - name: Flutter pub get
+        working-directory: flutter
         run: flutter pub get
 
       - name: Show available ABIs
+        working-directory: flutter
         run: flutter build apk --help | grep -A3 target-platform || true
 
       - name: Build APKs (arm + arm64)
+        working-directory: flutter
         run: |
           flutter build apk --release --no-pub \
             --target-platform android-arm,android-arm64 \
@@ -56,6 +57,7 @@ jobs:
             --target-platform android-arm,android-arm64
 
       - name: List outputs
+        working-directory: flutter
         run: |
           echo "=== APK outputs ==="
           ls -la build/app/outputs/flutter-apk/ || true
